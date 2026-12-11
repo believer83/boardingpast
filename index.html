@@ -2008,7 +2008,7 @@ table.flights tbody tr.sel { background: var(--wash); box-shadow: inset 3px 0 0 
 .enter .colchart .bar { animation: grow-y .8s cubic-bezier(.2,.8,.2,1) both; transform-origin: bottom; }
 .enter .bars .fill { animation: grow-x .9s cubic-bezier(.2,.8,.2,1) both; transform-origin: left; }
 .enter .clockchart path[data-h] { animation: rise .6s ease both; }
-.enter .pp-top { animation: pp-open 1.1s cubic-bezier(.2,.8,.2,1) both; transform-origin: 50% 100%; backface-visibility: hidden; }
+.enter .pp-top { animation: pp-open 1.1s cubic-bezier(.2,.8,.2,1) both; transform-origin: 50% 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .enter .pp-stamp { animation: stamp-in .4s cubic-bezier(.3,1.4,.5,1) both; animation-delay: calc(1s + var(--i, 0) * 140ms); }
 .tile { padding: var(--s4) var(--s5); }
 .tile .label { color: var(--text-secondary); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; }
@@ -2165,8 +2165,12 @@ table.flights tbody tr.sel { background: var(--wash); box-shadow: inset 3px 0 0 
 .pp-leaf { position: relative; z-index: 3; transform-origin: 50% 100%; transform-style: preserve-3d; cursor: grab; }
 .pp-leaf:active { cursor: grabbing; }
 .pp-leaf.anim { transition: transform .7s cubic-bezier(.3,1.25,.45,1); }
-.pp-leaf > .pp-top { backface-visibility: hidden; }
-.pp-leaf > .pp-back { position: absolute; inset: 0; transform: rotateX(180deg); backface-visibility: hidden; }
+.pp-leaf > .pp-top, .pp-leaf > .pp-front { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.pp-leaves .pp-leaf > * { background: var(--pp-bg); }  /* each page its own paper: the leaves lie on one another */
+.pp-leaf > .pp-back { position: absolute; inset: 0; transform: rotateX(180deg); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+/* the side facing away is hidden once the leaf passes upright (the turn sets .turned there, edge-on, so the swap can't be
+   seen): Safari doesn't always honour backface-visibility inside the leaves, and showed both sides at once */
+.pp-leaf.turned > .pp-top, .pp-leaf.turned > .pp-front, .pp-leaf:not(.turned) > .pp-back { visibility: hidden; }
 .pp-back-title { position: absolute; left: 0; right: 0; top: 2.4cqw; text-align: center; font: 700 1.6cqw system-ui; letter-spacing: .35em; color: rgba(60,40,110,.55); }
 .pp-back-empty { position: absolute; inset: 0; display: grid; place-items: center; font: 600 2cqw system-ui; letter-spacing: .2em; color: rgba(60,40,110,.35); }
 .pp-bottom { position: relative; z-index: 1; }  /* its shade stays under the turning page; the hologram (z 4) over both */
@@ -2197,6 +2201,98 @@ table.flights tbody tr.sel { background: var(--wash); box-shadow: inset 3px 0 0 
 .pp-auth-logo { width: 15cqw; margin-top: .3cqw; }
 .pp-mrz { position: relative; margin: auto 0 0; padding: 0 4cqw 3cqw; opacity: .88; }
 .pp-mrz svg { display: block; width: 100%; height: auto; }
+
+/* More passport pages (passportPages): one story each on the leaves after the map page, in the passport's paper and ink.
+   Sizes in cqw of the passport (through --u), so a page scales with it. */
+.pp-x { --u: 1cqw; position: relative; aspect-ratio: 125 / 88; overflow: hidden; border-radius: calc(1.9 * var(--u)); display: flex; flex-direction: column;
+  background: var(--pp-bg); color: var(--pp-ink); font-family: "Sora", system-ui, sans-serif; }
+.pp-x::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background: repeating-radial-gradient(circle at 18% 120%, transparent 0 calc(1.9 * var(--u)), rgba(255,255,255,.3) calc(1.9 * var(--u)) calc(2 * var(--u))); }
+.pp-x-head { position: relative; display: flex; justify-content: space-between; gap: calc(2 * var(--u)); padding: calc(2.7 * var(--u)) calc(4.6 * var(--u)) 0;
+  font: 500 calc(1.25 * var(--u)) ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .2em; color: var(--pp-ink-3); white-space: nowrap; }
+.pp-x-body { position: relative; flex: 1; min-height: 0; overflow: hidden; display: flex; align-items: safe center; gap: calc(3 * var(--u)); padding: 0 calc(4.6 * var(--u)); }
+.pp-x-mrz { position: relative; padding: 0 calc(4.6 * var(--u)) calc(2.5 * var(--u)); font: 500 calc(1.56 * var(--u)) ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em;
+  color: color-mix(in srgb, var(--pp-ink) 45%, transparent); white-space: nowrap; overflow: hidden; }
+.pp-x-col { display: flex; flex-direction: column; gap: calc(1.25 * var(--u)); width: calc(40 * var(--u)); flex: none; }
+.pp-x-col.wide { flex: 1; width: auto; }
+.pp-x-col.narrow { width: calc(34 * var(--u)); }
+.pp-x-stack { flex: 1; align-self: stretch; min-height: 0; display: flex; flex-direction: column; gap: calc(1 * var(--u)); padding: calc(1.4 * var(--u)) 0 calc(1 * var(--u)); }
+.pp-x-row { flex: none; display: flex; align-items: center; gap: calc(4 * var(--u)); }
+.pp-x-svg { flex: 1; min-width: 0; align-self: stretch; display: grid; place-items: center; }
+.pp-x-svg svg { width: 100%; height: 100%; max-height: 100%; }
+.pp-x-svg.wide { flex: 1 1 0; min-height: 0; height: auto; }  /* the route takes the room the words leave */
+.pp-x-eye { font-size: calc(1.35 * var(--u)); font-weight: 600; letter-spacing: .18em; }
+.pp-x-big { display: flex; align-items: baseline; gap: calc(1.25 * var(--u)); }
+.pp-x-big .n { font-size: calc(10 * var(--u)); font-weight: 800; line-height: .92; letter-spacing: -.02em; }
+.pp-x-big .u { font-size: calc(4 * var(--u)); font-weight: 300; }
+.pp-x-code { font-size: calc(12 * var(--u)); font-weight: 800; line-height: .9; letter-spacing: -.02em; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pp-x-cmp { font-size: calc(1.35 * var(--u)); font-weight: 600; letter-spacing: .14em; color: var(--pp-ink-3); }
+.pp-x-p { font-size: calc(1.75 * var(--u)); line-height: 1.5; color: var(--pp-ink-2); }
+.pp-x-lead { font-size: calc(2.1 * var(--u)); font-weight: 600; line-height: 1.35; }
+.pp-x-sub { font-size: calc(2.9 * var(--u)); font-weight: 300; }
+.pp-x-title { font-size: calc(3.5 * var(--u)); font-weight: 800; line-height: 1.15; }
+.pp-x-rule { height: 1px; background: color-mix(in srgb, var(--pp-ink) 14%, transparent); margin: calc(.6 * var(--u)) 0; }
+.pp-x-cards { display: flex; flex-wrap: wrap; gap: calc(1.6 * var(--u)); margin-top: calc(.6 * var(--u)); }  /* larger text (a browser's minimum size): a card goes to a new row */
+.pp-x-card, .pp-x-room { overflow: hidden; display: flex; flex-direction: column; gap: calc(.4 * var(--u)); padding: calc(1.25 * var(--u)) calc(1.6 * var(--u)); border-radius: calc(1.25 * var(--u)); min-width: 0; max-width: 100%; box-sizing: border-box;
+  background: rgba(255,255,255,.4); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--x-a1) 45%, transparent); }
+.pp-x-card.booked, .pp-x-room { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--x-a2) 60%, transparent); }
+.pp-x-room { border: 0; margin-top: calc(.8 * var(--u)); }
+.pp-x-card .k, .pp-x-room .k { font-size: calc(1.25 * var(--u)); letter-spacing: .1em; color: var(--pp-ink-2); line-height: 1.25; white-space: nowrap; }
+.pp-x-card.booked .k, .pp-x-room .k { color: var(--x-a2); }
+.pp-x-card b, .pp-x-room b { font-size: calc(2.3 * var(--u)); font-weight: 800; }
+.pp-x-card .s, .pp-x-room .s { font-size: calc(1.25 * var(--u)); color: var(--pp-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-x-tiles { position: relative; width: calc(54 * var(--u)); aspect-ratio: 520 / 440; flex: none; }
+.pp-x-tile { position: absolute; box-sizing: border-box; padding: calc(1.8 * var(--u)); border-radius: calc(1.45 * var(--u)); overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+  background: color-mix(in srgb, var(--c) 10%, rgba(255,255,255,.4)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent); }
+.pp-x-tile.small { padding: calc(1.1 * var(--u)) calc(1.3 * var(--u)); }
+.pp-x-tile-top { display: flex; align-items: center; gap: calc(1 * var(--u)); min-width: 0; font-size: calc(1.6 * var(--u)); font-weight: 600; }
+.pp-x-tile-top { align-items: flex-start; flex-wrap: wrap; }
+.pp-x-tile-top span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; min-width: 0; }
+.pp-x-tile-top img.logo { height: calc(3 * var(--u)); width: calc(6 * var(--u)); object-fit: contain; object-position: left center; flex: none; }
+.pp-x-tile.small .pp-x-tile-top { font-size: calc(1.3 * var(--u)); }
+.pp-x-tile.small .pp-x-tile-top span { -webkit-line-clamp: 1; }
+.pp-x-tile.small .pp-x-tile-top img.logo { height: calc(2.2 * var(--u)); width: calc(4.4 * var(--u)); }
+.pp-x-tile-n { display: flex; flex-direction: column; gap: calc(.5 * var(--u)); }
+.pp-x-tile-n b { font-weight: 800; line-height: .9; color: var(--c); }
+.pp-x-tile-n span { font-size: calc(1.3 * var(--u)); color: var(--pp-ink-2); line-height: 1.35; }
+.pp-x-chips { display: flex; flex-wrap: wrap; gap: calc(.8 * var(--u)); }
+.pp-x-chips span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; padding: calc(.6 * var(--u)) calc(1.25 * var(--u)); border-radius: 999px; background: rgba(255,255,255,.45); font-size: calc(1.35 * var(--u)); }
+.pp-x-table { flex: 1; border-collapse: separate; border-spacing: 0; font-size: calc(1.6 * var(--u)); }
+.pp-x-table th, .pp-x-table td { padding: calc(.95 * var(--u)) calc(1.25 * var(--u)); text-align: left; border-bottom: 1px solid color-mix(in srgb, var(--pp-ink) 18%, transparent); font-weight: 400; }
+.pp-x-table tbody tr:last-child th, .pp-x-table tbody tr:last-child td { border-bottom: none; }
+.pp-x-table thead th { font: 500 calc(1.15 * var(--u)) ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .16em; color: var(--pp-ink-3); }
+.pp-x-table tbody th { font-weight: 800; }
+.pp-x-table .num { text-align: right; }
+.pp-x-table .hi { font-weight: 800; }
+.pp-x-table .dim { color: var(--pp-ink-2); font-weight: 400; }
+.pp-x-table .s { font-size: calc(1.25 * var(--u)); font-weight: 400; color: var(--pp-ink-3); }
+.pp-x-legend { display: flex; gap: calc(1.9 * var(--u)); font: 500 calc(1.25 * var(--u)) ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; color: var(--pp-ink-2); }
+.pp-x-legend span { display: flex; align-items: center; gap: calc(.8 * var(--u)); }
+.pp-x-legend i { width: calc(1.9 * var(--u)); height: calc(.8 * var(--u)); border-radius: calc(.4 * var(--u)); background: color-mix(in srgb, var(--pp-ink) 22%, transparent); }
+.pp-x-bars { display: flex; flex-direction: column; gap: calc(1.9 * var(--u)); }
+.pp-x-bar { display: flex; flex-direction: column; gap: calc(.6 * var(--u)); }
+.pp-x-bar .t { display: flex; justify-content: space-between; font-size: calc(1.45 * var(--u)); color: var(--pp-ink-2); }
+.pp-x-bar .t b { color: var(--pp-ink); }
+.pp-x-bar .t .s { color: var(--pp-ink-3); }
+.pp-x-bar .track { position: relative; height: calc(1 * var(--u)); border-radius: calc(.5 * var(--u)); background: color-mix(in srgb, var(--pp-ink) 14%, transparent); }
+.pp-x-bar .track div { position: absolute; left: 0; top: 0; bottom: 0; border-radius: calc(.5 * var(--u)); }
+.pp-x-ticket { display: flex; flex-direction: column; border-radius: calc(1.45 * var(--u)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--x-a2) 55%, transparent); overflow: hidden; }
+.pp-x-ticket .leg { display: flex; flex-direction: column; gap: calc(.6 * var(--u)); padding: calc(1.6 * var(--u)) calc(1.9 * var(--u)); }
+.pp-x-ticket .k { display: flex; justify-content: space-between; gap: calc(1 * var(--u)); font: 500 calc(1.25 * var(--u)) ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; color: var(--pp-ink-3); }
+.pp-x-ticket .r { display: flex; align-items: center; gap: calc(1.25 * var(--u)); font-size: calc(3.1 * var(--u)); font-weight: 800; }
+.pp-x-ticket .r i { flex: 1; border-top: 2px dashed; }
+.pp-x-ticket .s { font-size: calc(1.25 * var(--u)); color: var(--pp-ink-3); }
+.pp-x-ticket .cut { border-top: 1.5px dashed color-mix(in srgb, var(--x-a2) 45%, transparent); margin: 0 calc(1.25 * var(--u)); }
+/* the leaves: the map page first, the story pages on the leaves under it; a leaf turned over lies on the data page */
+.pp-leaves { position: relative; z-index: 3; aspect-ratio: 125 / 88; perspective: 1800px; perspective-origin: 50% 100%; }
+.pp-leaves > .pp-leaf { position: absolute; inset: 0; }
+.pp-leaves > .pp-leaf.covered { pointer-events: none; }
+.pp-endpaper { position: absolute; inset: 0; display: grid; place-items: center; background: var(--pp-bg); }
+.pp-endpaper span { font: 600 2cqw system-ui; letter-spacing: .3em; color: color-mix(in srgb, var(--pp-ink) 35%, transparent); }
+.pp-turn { display: flex; align-items: center; gap: 8px; }
+.pp-turn .icon-btn { font-size: 20px; line-height: 1; }
+.pp-turn .icon-btn:disabled { opacity: .35; cursor: default; }
+.pp-turn span { min-width: 6.5em; text-align: center; color: var(--text-secondary); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .passport::after { transition: none; } }
 
 /* Flight list: view switch + boarding-pass cards */
@@ -3446,7 +3542,7 @@ let worldData = null;
 const worldJson = () => worldData || (worldData = window.BOARDING_PAST_WORLD || null);
 // the world airport list (Your reel) is a file of its own, so the page opens faster: fetched when the browser is idle
 // after the page has loaded, or straight away when Your reel is opened (a <script>, so a file:// page can load it too)
-const WORLD_SRC = "world_airports.js?v=57c399de27";
+const WORLD_SRC = "world_airports.js?v=088ab4290f";
 const loadWorld = () => window.BOARDING_PAST_WORLD ? Promise.resolve() : loadScript(WORLD_SRC);
 addEventListener("load", () => (window.requestIdleCallback || (f => setTimeout(f, 3000)))(() => loadWorld().catch(() => {}), { timeout: 10000 }));
 const AP = DATA.airports;
@@ -5365,10 +5461,11 @@ function flightText(f) {
     AP[f.to].country, f.airline, f.aircraft, f.model, f.aircraft && shortType(f.aircraft), f.date, f.seat].filter(Boolean).join(" ").toLowerCase());
   return searchText.get(f.id);
 }
-function filtered() {
+// the flights the filters and search let through; `swap` puts other selections in (the passport's year before: { year: … })
+function filtered(swap = {}) {
   const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
   return flightList().filter(f => DIMS.every(d => {
-    const s = state.sel[d.key];
+    const s = swap[d.key] || state.sel[d.key];
     return !s.size || [].concat(d.get(f)).some(v => s.has(v));
   }) && words.every(w => FLIGHT_NO_RE.test(w) ? flightText(f).split(" ").includes(w) : flightText(f).includes(w)));
 }
@@ -6199,7 +6296,7 @@ function logo(airline, fallback = null) {
   logoVariants(code).then(v => {  // cut to the logo; on a dark page its dark-mode copy where the original would be too dark
     if (!v) return;
     img.dataset.light = v.light; img.dataset.dark = v.dark || v.light;
-    img.src = darkPage() ? img.dataset.dark : v.light;
+    img.src = darkPage() && !img.closest(".passport") ? img.dataset.dark : v.light;  // the passport's paper is light
   });
   return img;
 }
@@ -7561,14 +7658,15 @@ function renderStats(shown) {
   const countriesShown = new Set(vis.flatMap(f => [AP[f.from].country, AP[f.to].country])).size + extraCountries(vis).length;
   const sec = statsSec(), ov = sec === "overview";
   $("tab-stats").dataset.sec = sec;
+  let book;
   if (ov) $("passport").replaceChildren(
     // phones: a small preview with its caption; tapping it opens the passport full size over the page (× closes it)
     el("div", { class: "pp-peek", "aria-hidden": "true" }, el("b", { text: "Your flight passport" }),
       el("span", { text: `${fmt(vis.length)} flights · ${fmt(countriesShown)} countries` }), el("small", { text: "Tap to open" })),
     el("button", { type: "button", class: "icon-btn round-btn pp-close", "aria-label": "Close the passport", title: "Close", onclick: e => { e.stopPropagation(); passportOpen(false); } },
       icon("close")),
-    passportCard(vis, { km, min, booked, apCodes }),
-    el("div", { class: "pp-actions" }, el("button", { class: "icon-btn", type: "button", title: "The passport as an image, to share or save",
+    book = passportCard(vis, { km, min, booked, apCodes, bookedList: shown.filter(f => f.future) }),
+    el("div", { class: "pp-actions" }, book.turnNav, el("button", { class: "icon-btn", type: "button", title: "The passport as an image, to share or save",
                                                        onclick: e => downloadPassport(e.currentTarget) }, icon("share"), "Passport image")));
 
   const home = countBy(vis, f => [f.from, f.to])[0][0];  // the most visited airport, as on the passport
@@ -8372,14 +8470,16 @@ const MONTHS3 = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", 
 const passDate = d => `${String(d.getDate()).padStart(2, "0")} ${MONTHS3[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`;
 // the top page turns about the fold like a real page: follows a drag (mouse or finger), settles open or turned; a
 // click, tap or Enter turns it; the bottom page darkens under it as it comes down
-function turnablePage(leaf) {
-  let angle = 0, start = null, moved = false;
+function turnablePage(leaf, onChange = () => {}) {
+  let angle = 0, start = null, moved = false, over = false;
   const set = (a, animate) => {
     angle = Math.max(-180, Math.min(0, a));
     leaf.classList.toggle("anim", !!animate);
     leaf.style.transform = `rotateX(${angle}deg)`;
-    leaf.parentElement && leaf.parentElement.style.setProperty("--turn", (-angle / 180).toFixed(3));
+    const book = leaf.closest(".passport");
+    if (book) book.style.setProperty("--turn", (-angle / 180).toFixed(3));
     leaf.classList.toggle("turned", angle < -90);
+    if (over !== angle < -90) { over = angle < -90; onChange(over); }
   };
   const settle = () => set(angle < -90 ? -180 : 0, true);
   // mouse and pen drag the page; on a touch screen a tap turns it, so swiping still scrolls the page
@@ -8396,6 +8496,7 @@ function turnablePage(leaf) {
   leaf.addEventListener("pointerup", () => { if (!start) return; if (!moved) set(angle < -90 ? 0 : -180, true); else settle(); start = null; });
   leaf.addEventListener("pointercancel", () => { start = null; settle(); });
   leaf.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); set(angle < -90 ? 0 : -180, true); } });
+  return { turn: toOver => set(toOver ? -180 : 0, true), get over() { return over; } };
 }
 let tilting = false;
 function listenTilt() {
@@ -8408,7 +8509,7 @@ function listenTilt() {
     book.style.setProperty("--hy", `${Math.max(0, Math.min(100, 50 + (e.beta - 40) * 1.4)).toFixed(1)}%`);
   });
 }
-function passportCard(vis, { km, min, booked, apCodes }) {
+function passportCard(vis, { km, min, booked, apCodes, bookedList = [] }) {
   const seen = [];
   for (const f of vis) for (const c of [f.from, f.to]) { const n = AP[c].country; if (!seen.includes(n)) seen.push(n); }
   const extra = extraCountries(vis);  // visited without flying: their flags after the flown ones
@@ -8514,7 +8615,7 @@ function passportCard(vis, { km, min, booked, apCodes }) {
   const stat = (l, v, unit) => el("div", {}, el("div", { class: "l", text: l }), el("div", { class: "v" }, v, unit ? el("small", { text: unit }) : null));
   // machine-readable zone: two fixed-length lines stretched across the page (like a real passport)
   const mrz = s => (s.toUpperCase().replace(/[^A-Z0-9@.]/g, "<") + "<".repeat(44)).slice(0, 44);
-  const mrzLines = [mrz(`P<CTR${y1}<<${vis.length}FLIGHTS<<${home}<<SINCE${y0}`),
+  const mrzLines = [mrz(`P<BDP${y1}<<${vis.length}FLIGHTS<<${home}<<SINCE${y0}`),
                     mrz(`${issued.replace(/ /g, "")}<<${home}<<${Math.round(km)}KM<<${seen.length + extra.length}CTRY<<BOARDINGPAST`)];
   const mrzBox = el("div", { class: "pp-mrz", "aria-hidden": "true" });
   mrzBox.innerHTML = `<svg viewBox="0 0 1000 66" xmlns="http://www.w3.org/2000/svg">${mrzLines.map((line, i) =>
@@ -8524,7 +8625,7 @@ function passportCard(vis, { km, min, booked, apCodes }) {
     el("div", { class: "pp-head" },
       el("div", {}, el("div", { class: "pp-title", text: `${y0 === y1 ? y0 : `${y0}–${y1}`} FLIGHT PASSPORT` }),
                     el("div", { class: "pp-sub", text: "PASSPORT · PASS · PASAPORTE" })),
-      el("div", { class: "pp-code-box" }, "TYPE / CODE", el("b", { text: "P · CTR" }))),
+      el("div", { class: "pp-code-box" }, "TYPE / CODE", el("b", { text: "P · BDP" }))),
     el("div", { class: "pp-data" }, emblem,
       el("div", {},
         el("div", { class: "pp-big" }, el("span", { class: "n", text: fmt(vis.length) }), el("span", { class: "u", text: vis.length === 1 ? "flight" : "flights" })),
@@ -8538,17 +8639,40 @@ function passportCard(vis, { km, min, booked, apCodes }) {
       stat("Airports", fmt(apCodes.size)), stat("Countries", fmt(seen.length + extra.length)), stat("Airlines", fmt(airlines))),
     mrzBox);
 
-  // the back of the top page: a visa page with stamps for the next busiest airports
-  const VISA = [["VISA", "left:6cqw; top:9cqw", -8, "round"], ["ENTRY", "left:28cqw; top:6cqw", 6, "rect"], ["ADMITTED", "left:52cqw; top:10cqw", -4, "round"],
-                ["ARRIVED", "left:74cqw; top:5cqw", 9, "rect"], ["IMMIGRATION", "left:10cqw; top:34cqw", 5, "rect"], ["VISA", "left:33cqw; top:31cqw", -11, "round"],
-                ["DEPARTED", "left:56cqw; top:35cqw", 7, "rect"], ["ENTRY", "left:77cqw; top:30cqw", -6, "round"]];
-  const visas = VISA.map(([lab, pos, rot, shape], i) => top[i + 7] ? stamp(top[i + 7], lab, i % 2 ? P.ppRoute : P.ppPlanned, `${pos}; width:16cqw; height:16cqw`, rot, shape) : null).filter(Boolean);
-  const backPage = el("div", { class: "pp-page pp-back", "aria-hidden": "true" },
-    el("div", { class: "pp-back-title" }, "VISAS · VISA · VISADOS"), ...visas,
-    visas.length ? null : el("div", { class: "pp-back-empty", text: "Room for more stamps" }));
-  const leaf = el("div", { class: "pp-leaf", tabindex: 0, role: "button", "aria-label": "Turn the passport page", title: "Drag or click the page to turn it" }, topPage, backPage);
-  const book = el("section", { class: "passport", "aria-label": "Flight passport" }, leaf, el("div", { class: "pp-fold", "aria-hidden": "true" }), bottomPage);
-  turnablePage(leaf);
+  // the leaves above the fold: the map page with the visa page on its back, then the story pages two by two; turning a leaf
+  // over lays its back page on the data page and shows the next leaf's front. Only the top leaf of each pile turns.
+  const story = passportPages(vis, { km, min, bookedList });
+  const faces = [topPage, ...story.map(([, node]) => node)];
+  const blank = () => el("div", { class: "pp-page pp-back-blank" }, el("div", { class: "pp-back-empty", text: "Room for more stamps" }));
+  const leaves = [];
+  for (let i = 0; i < faces.length; i += 2) {
+    const front = faces[i], back = faces[i + 1] || blank();
+    front.classList.add(i ? "pp-front" : "pp-top"); back.classList.add("pp-back");
+    leaves.push(el("div", { class: "pp-leaf", tabindex: 0, role: "button", title: "Drag or click the page to turn it" }, front, back));
+  }
+  const names = ["the map", ...story.map(([name]) => name.toLowerCase())];
+  let turned = 0;
+  const prevBtn = el("button", { type: "button", class: "icon-btn round-btn", "aria-label": "Turn back a page", title: "Turn back a page", onclick: () => turnAt(turned - 1, false) }, "‹");
+  const nextBtn = el("button", { type: "button", class: "icon-btn round-btn", "aria-label": "Turn the page", title: "Turn the page", onclick: () => turnAt(turned, true) }, "›");
+  const where = el("span", { "aria-live": "polite" });
+  const sync = () => {
+    turned = leaves.filter(l => l.classList.contains("turned")).length;
+    leaves.forEach((l, i) => {  // the leaves still up are stacked first on top; the ones turned over, the last on top
+      const over = l.classList.contains("turned");
+      l.style.zIndex = over ? 100 + i : leaves.length - i;
+      l.classList.toggle("covered", over ? i !== turned - 1 : i !== turned);
+      l.setAttribute("aria-label", over ? `Turn back to ${names[i * 2] || "the page before"}` : `Turn the page: ${names[i * 2 + 1] || "the end"} next`);
+      l.tabIndex = l.classList.contains("covered") ? -1 : 0;
+    });
+    prevBtn.disabled = turned === 0; nextBtn.disabled = turned === leaves.length;
+    where.textContent = turned === leaves.length ? `Page ${turned * 2 + 1}, the last` : `Pages ${turned * 2 + 1} and ${turned * 2 + 2}`;
+  };
+  const turners = leaves.map(l => turnablePage(l, sync));
+  const turnAt = (i, over) => { if (turners[i]) turners[i].turn(over); };
+  const leafBox = el("div", { class: "pp-leaves" }, el("div", { class: "pp-endpaper", "aria-hidden": "true" }, el("span", { text: "BOARDING PAST" })), ...leaves);
+  const book = el("section", { class: "passport", "aria-label": "Flight passport" }, leafBox, el("div", { class: "pp-fold", "aria-hidden": "true" }), bottomPage);
+  book.turnNav = el("div", { class: "pp-turn", role: "group", "aria-label": "Turn the passport's pages" }, prevBtn, where, nextBtn);
+  sync();
   // the hologram follows the pointer (not with "reduce motion")
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     book.addEventListener("pointermove", e => {
@@ -8566,7 +8690,239 @@ function passportCard(vis, { km, min, booked, apCodes }) {
   return book;
 }
 
-const PLANE_PATH_D = "M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z";
+// ---- the passport's story pages, on the leaves after the map page: one story each, from the flights shown (so they
+// follow the filters): visas (entry stamps after the map page's), home airport (a compass of where you flew from it),
+// airlines (tiles sized by flights), longest against shortest flight, around the world, then the year before (one year
+// shown) or your busiest years, with the flights still to come. In the passport's paper and ink; "than 2025" lines only
+// when one year is shown. Returns [[name, page]].
+const LAP_KM = 40075;  // the equator; MOON_KM is defined with the statistics
+function passportPages(vis, { km, min, bookedList }) {
+  const P = pal(), paper = (css("--pp-bg").match(/#[0-9a-f]{6}/gi) || ["#e6e0f5"]);
+  const onPaper = c => isHex(c) ? paper.reduce((x, bg) => legible(x, bg, 4.5), c) : c;  // readable on every tint of the paper
+  const acc = [P.ppRoute, P.holo[1] || P.ppRoute, P.ppPlanned].map(onPaper);
+  const INK = onPaper(css("--pp-ink-c") || "#231e63"), INK2 = onPaper(css("--pp-ink-2c") || "#4b4690"), INK3 = onPaper(css("--pp-ink-3c") || "#6f6aae");
+  const PAPER = "rgba(255,255,255,.85)";
+  const years = [...new Set(vis.map(f => f.year))].sort((a, b) => a - b), y0 = years[0], y1 = years.at(-1);
+  const one = years.length === 1 ? y0 : null;
+  const prev = one ? filtered({ year: new Set([String(one - 1)]) }).filter(f => !f.future) : [];
+  const label = y0 === y1 ? `${y0}` : `${y0}–${y1}`;
+  const airportsOf = fl => new Set(fl.flatMap(f => [f.from, f.to]));
+  const countriesOf = fl => new Set(fl.flatMap(f => [AP[f.from].country, AP[f.to].country]));
+  // "5 FEWER THAN 2025": the same filters a year earlier, when there were flights then
+  const cmp = (now, before, more = "MORE", fewer = "FEWER", unit = "") => !prev.length ? null
+    : el("div", { class: "pp-x-cmp", text: now === before ? `SAME AS ${one - 1}` : `${fmt(Math.abs(now - before))}${unit} ${now > before ? more : fewer} THAN ${one - 1}` });
+  const dur = m => m >= 60 ? `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, "0")}m` : `${Math.round(m)}m`;
+  const big = (n, unit) => el("div", { class: "pp-x-big" }, el("span", { class: "n", text: n }), unit ? el("span", { class: "u", text: unit }) : null);
+  const eye = (text, i = 0) => el("div", { class: "pp-x-eye", style: `color:${acc[i]}`, text });
+  const svgOf = (w, h, label, inner) => { const s = el("div", { class: "pp-x-svg" }); s.innerHTML =
+    `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}" preserveAspectRatio="xMidYMid meet">${inner}</svg>`; return s; };
+  const pages = [];
+  const page = (name, mrz, ...body) => pages.push([name, el("article", { class: "pp-x", "aria-label": `Passport page: ${name}` },
+    el("div", { class: "pp-x-head", "aria-hidden": "true" }, el("span", { text: `BOARDING PAST · FLIGHT PASSPORT ${label}` }),
+      el("span")),
+    el("div", { class: "pp-x-body" }, ...body),
+    el("div", { class: "pp-x-mrz", "aria-hidden": "true", text: (`P<BDP${label.replace("–", "")}<<` + mrz.toUpperCase().replace(/[^A-Z0-9]+/g, "<") + "<".repeat(60)).slice(0, 60) }))]);
+
+  // 1. home airport: a compass of the airports flown to or from it, each spoke in its direction and as long as the flight
+  const home = countBy(vis, f => [f.from, f.to])[0][0], H = AP[home];
+  const atHome = vis.filter(f => f.from === home || f.to === home);
+  const spokes = countBy(atHome, f => f.from === home ? f.to : f.from).slice(0, 10);
+  const ahead = [...new Set(bookedList.filter(f => f.from === home || f.to === home).map(f => f.from === home ? f.to : f.from))].slice(0, 2);
+  const bearing = c => { const r = Math.PI / 180, B = AP[c], dl = (B.lon - H.lon) * r;
+    return Math.atan2(Math.sin(dl) * Math.cos(B.lat * r), Math.cos(H.lat * r) * Math.sin(B.lat * r) - Math.sin(H.lat * r) * Math.cos(B.lat * r) * Math.cos(dl)); };
+  const far = Math.max(...[...spokes.map(([c]) => c), ...ahead].map(c => apKm(home, c)), 1), maxN = spokes[0] ? spokes[0][1] : 1;
+  const at = (c, r) => { const b = bearing(c); return [230 + r * Math.sin(b), 230 - r * Math.cos(b)]; };
+  const len = c => 40 + apKm(home, c) / far * 166;
+  const rings = [250, 500, 1000, 2000, 5000, 10000, 15000].filter(k => k < far * 0.95).slice(-3);
+  const wedges = spokes.map(([c, n]) => { const [x, y] = at(c, len(c)), b = bearing(c), w = 2.5 + 4.5 * n / maxN, px = Math.cos(b) * w, py = Math.sin(b) * w;
+    return `<polygon points="${x.toFixed(1)},${y.toFixed(1)} ${(230 + px).toFixed(1)},${(230 + py).toFixed(1)} ${(230 - px).toFixed(1)},${(230 - py).toFixed(1)}" fill="url(#ppxSpoke)"/>`; }).join("");
+  const dashes = ahead.map(c => { const [x, y] = at(c, len(c)); return `<line x1="230" y1="230" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${acc[2]}" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${acc[2]}"/>`; }).join("");
+  const placed = [];  // the busiest first; one that would sit on a placed label is left out
+  const labels = [...ahead.map(c => [c, c, acc[2]]), ...spokes.slice(0, 8).map(([c, n]) => [c, `${c} ×${n}`, INK])].map(([c, t, col]) => {
+    const [x0, y0] = at(c, Math.max(len(c) + 16, 58)), x = Math.min(440, Math.max(20, x0)), y = Math.min(452, Math.max(14, y0 + 5));
+    if (placed.some(([px, py]) => Math.abs(px - x) < 58 && Math.abs(py - y) < 18)) return "";
+    placed.push([x, y]);
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" fill="${col}">${esc(t)}</text>`; }).join("");
+  const compass = svgOf(460, 460, `Compass around ${home}: each spoke points to an airport you flew to from it, as long as the flight`,
+    `<defs><linearGradient id="ppxSpoke" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${acc[1]}"/><stop offset="1" stop-color="${acc[0]}"/></linearGradient>
+      <radialGradient id="ppxGlow"><stop offset="0" stop-color="${acc[1]}" stop-opacity=".3"/><stop offset="1" stop-color="${acc[1]}" stop-opacity="0"/></radialGradient></defs>
+     <circle cx="230" cy="230" r="225" fill="url(#ppxGlow)"/>
+     <circle cx="230" cy="230" r="215" fill="none" stroke="${INK3}" stroke-opacity=".5" stroke-width="8" stroke-dasharray="1.2 36.32"/>
+     <circle cx="230" cy="230" r="215" fill="none" stroke="${acc[0]}" stroke-width="14" stroke-dasharray="2.4 335.3" transform="rotate(-90.3 230 230)"/>
+     <g fill="none" stroke="${INK3}" stroke-opacity=".45" stroke-dasharray="3 5">${rings.map(k => `<circle cx="230" cy="230" r="${(40 + k / far * 166).toFixed(1)}"/>`).join("")}</g>
+     <g font-family="ui-monospace, monospace" font-size="10" fill="${INK3}" text-anchor="middle">${rings.map(k => `<text x="230" y="${(236 + 40 + k / far * 166 + 8).toFixed(1)}">${fmt(k)} km</text>`).join("")}</g>
+     <g font-family="Sora, sans-serif" font-size="14" font-weight="600" fill="${INK2}" text-anchor="middle"><text x="230" y="38">N</text><text x="432" y="235">E</text><text x="230" y="434">S</text><text x="28" y="235">W</text></g>
+     ${wedges}${dashes}<g font-family="Sora, sans-serif" font-weight="800" font-size="15">${labels}</g>
+     <circle cx="230" cy="230" r="24" fill="${PAPER}" stroke="${acc[0]}" stroke-width="2"/>
+     <text x="230" y="235" text-anchor="middle" font-family="Sora, sans-serif" font-weight="800" font-size="13" fill="${INK}">${esc(home)}</text>`);
+  const spokeCard = (c, top, sub, booked) => el("div", { class: "pp-x-card" + (booked ? " booked" : "") },
+    el("span", { class: "k", text: top }), el("b", { text: c }), el("span", { class: "s", text: sub }));
+  page("Home", `HOME<${home}<<${atHome.length}<OF<${vis.length}<FLIGHTS<<${spokes.slice(0, 3).map(([c, n]) => `${c}<${n}`).join("<<")}`,
+    el("div", { class: "pp-x-col" }, eye("YOUR HOME AIRPORT"),
+      el("div", { class: "pp-x-code", style: `background-image:linear-gradient(90deg,${acc[0]},${acc[1]} 55%,${acc[2]})`, text: home }),
+      el("div", { class: "pp-x-p", text: H.name ? `${H.city} · ${H.name}` : H.city }),
+      el("div", { class: "pp-x-lead", text: `${fmt(atHome.length)} of your ${fmt(vis.length)} flight${vis.length === 1 ? "" : "s"} started or ended here` }),
+      el("div", { class: "pp-x-cards" }, ...spokes.slice(0, ahead.length ? 2 : 3).map(([c, n]) => spokeCard(c, `${n} FLIGHT${n === 1 ? "" : "S"}`, cityOf(c))),
+        ...ahead.slice(0, 1).map(c => spokeCard(c, "BOOKED", cityOf(c), true)))),
+    compass);
+
+  // 2. airlines: tiles sized by flights (the five most flown, the rest together), with their km and aircraft
+  const byAirline = countBy(vis, f => f.airline).filter(([a]) => a);
+  if (byAirline.length) {
+    const tiles = byAirline.slice(0, 6).map(([a, n]) => ({ a, n, fl: vis.filter(f => f.airline === a) }));
+    const rest = byAirline.slice(6), restN = rest.reduce((s, [, n]) => s + n, 0);
+    // split the box in two groups of about equal flights, across its longer side, again and again
+    const lay = (items, x, y, w, h, out) => {
+      if (items.length === 1) return out.push({ ...items[0], x, y, w, h });
+      const total = items.reduce((s, t) => s + t.n, 0); let i = 0, s = 0;
+      while (i < items.length - 1 && s + items[i].n <= total / 2) s += items[i++].n;
+      if (i === 0) s = items[i++].n;
+      const k = s / total, G = 8;
+      if (w >= h) { lay(items.slice(0, i), x, y, w * k - G / 2, h, out); lay(items.slice(i), x + w * k + G / 2, y, w * (1 - k) - G / 2, h, out); }
+      else { lay(items.slice(0, i), x, y, w, h * k - G / 2, out); lay(items.slice(i), x, y + h * k + G / 2, w, h * (1 - k) - G / 2, out); }
+      return out;
+    };
+    const boxes = lay(tiles, 0, 0, 520, 440, []);
+    const tileEls = boxes.map((t, i) => {
+      const c = acc[i % 3], small = t.w < 150 || t.h < 130, size = Math.max(18, Math.min(96, Math.sqrt(t.w * t.h) / 3.3, t.h / 2.9));
+      const types = t.h >= 190 ? countBy(t.fl, f => f.aircraft).filter(([a]) => a).slice(0, 2).map(([a, n]) => n > 1 ? `${a} ×${n}` : a).join(" · ") : "";
+      return el("div", { class: "pp-x-tile" + (small ? " small" : ""), title: `${t.a}: ${fmt(t.n)} flight${t.n === 1 ? "" : "s"}`,
+        style: `left:${t.x / 5.2}%;top:${t.y / 4.4}%;width:${t.w / 5.2}%;height:${t.h / 4.4}%;--c:${c}` },
+        el("div", { class: "pp-x-tile-top" }, logo(t.a), el("span", { text: t.a })),
+        el("div", { class: "pp-x-tile-n" }, el("b", { style: `font-size:calc(${(size / 9.6).toFixed(2)} * var(--u))`, text: fmt(t.n) }),
+          small ? null : el("span", { text: [`${fmt(t.fl.reduce((s, f) => s + f.km, 0))} km`, types].filter(Boolean).join(" · ") })));
+    });
+    const types = countBy(vis, f => f.aircraft).filter(([a]) => a);
+    page("Airlines", `AIRLINES<${byAirline.length}<<${byAirline.slice(0, 3).map(([a, n]) => `${a.split(" ")[0]}<${n}`).join("<<")}<<TYPES<${types.length}`,
+      el("div", { class: "pp-x-tiles" }, ...tileEls),
+      el("div", { class: "pp-x-col wide" }, eye("YOU FLEW WITH"), big(fmt(byAirline.length), byAirline.length === 1 ? "airline" : "airlines"),
+        cmp(byAirline.length, new Set(prev.map(f => f.airline).filter(Boolean)).size),
+        rest.length ? el("div", { class: "pp-x-p", text: `Your top ${tiles.length} here; ${fmt(rest.length)} other airline${rest.length === 1 ? "" : "s"} flew you ${fmt(restN)} time${restN === 1 ? "" : "s"}.` }) : null,
+        el("div", { class: "pp-x-rule" }), eye(`ON ${fmt(types.length)} AIRCRAFT TYPE${types.length === 1 ? "" : "S"}`, 1),
+        el("div", { class: "pp-x-chips" }, ...types.slice(0, 6).map(([a, n]) => el("span", { text: n > 1 ? `${a} ×${fmt(n)}` : a })),
+          types.length > 6 ? el("span", { text: `+${types.length - 6} more` }) : null)));
+  }
+
+  // 3. airports: entry stamps (all of them, or the six you passed through most) dated by your first visit
+  const firstAt = new Map();
+  for (const f of vis) for (const c of [f.from, f.to]) if (!firstAt.has(c)) firstAt.set(c, f.date);
+  const visits = countBy(vis, f => [f.from, f.to]);
+  const order = [...firstAt.keys()];  // in the order first reached (two on one day: the one flown from first)
+  const shown = (visits.length <= 7 ? visits : visits.slice(7, 13)).map(([c]) => c).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const WORDS = ["ARRIVED", "ENTRY", "TRANSIT", "ADMITTED", "VISA", "DEPARTED"], SPOTS = [[0, 6, -8], [190, 0, 6], [380, 14, -5], [20, 220, 7], [205, 214, -11], [385, 228, 4]];
+  const stampsSvg = shown.map((c, i) => {
+    const [x, y, rot] = SPOTS[i], col = acc[i % 3], d = firstAt.get(c), date = d.length === 10 ? passDate(new Date(d + "T12:00:00")) : d, city = esc(cityOf(c).toUpperCase().slice(0, 14));
+    const round = i % 2 === 0, t = (yy, size, txt, w = 800, fam = "Sora, sans-serif", ls = 0) => `<text x="50" y="${yy}" text-anchor="middle" font-family="${fam}" font-size="${size}" font-weight="${w}" letter-spacing="${ls}" fill="${col}">${txt}</text>`;
+    return `<g transform="translate(${x} ${y}) scale(1.72) rotate(${rot} 50 50)" opacity=".92">${round
+      ? `<circle cx="50" cy="50" r="45" fill="none" stroke="${col}" stroke-width="3.2"/><circle cx="50" cy="50" r="37" fill="none" stroke="${col}" stroke-width="1.2"/>${t(35, 8, WORDS[i], 800, undefined, 2)}${t(60, 23, esc(c))}${t(72, 7, date, 500, "ui-monospace, monospace", 1)}${t(81, 5.5, city, 400, "ui-monospace, monospace", 1)}`
+      : `<rect x="6" y="20" width="88" height="60" rx="8" fill="none" stroke="${col}" stroke-width="3.2"/><rect x="12" y="26" width="76" height="48" rx="5" fill="none" stroke="${col}" stroke-width="1.1"/>${t(38, 8, WORDS[i], 800, undefined, 2)}${t(59, 21, esc(c))}${t(69, 7, date, 500, "ui-monospace, monospace", 1)}`}</g>`;
+  }).join("");
+  const apSet = airportsOf(vis), cs = [...countriesOf(vis)];
+  const newAhead = [...new Set(bookedList.flatMap(f => [f.from, f.to]))].filter(c => !apSet.has(c));
+  page("Visas", `AIRPORTS<${apSet.size}<<COUNTRIES<${cs.length}<<${shown.join("<")}`,
+    svgOf(560, 420, `Entry stamps for ${shown.map(c => `${c}, first visit ${firstAt.get(c)}`).join("; ")}`, stampsSvg),
+    el("div", { class: "pp-x-col" }, eye("YOU WERE STAMPED AT"), big(fmt(apSet.size), apSet.size === 1 ? "airport" : "airports"),
+      cmp(apSet.size, airportsOf(prev).size),
+      el("div", { class: "pp-x-p", text: `In ${fmt(cs.length)} countr${cs.length === 1 ? "y" : "ies"}${cs.length <= 5 ? `: ${cs.length > 1 ? `${cs.slice(0, -1).join(", ")} and ${cs.at(-1)}` : cs[0]}` : ""}.${visits.length > 7 ? ` Stamped here: your 8th to ${shown.length + 7}th busiest airports.` : ""}` }),
+      newAhead.length ? el("div", { class: "pp-x-room" }, el("span", { class: "k", text: "ROOM FOR MORE · BOOKED" }), el("b", { text: newAhead.slice(0, 4).join(" · ") }),
+        el("span", { class: "s", text: newAhead.slice(0, 3).map(cityOf).join(", ") })) : null));
+
+  // 4. longest against shortest: the longest flight as a line folded across the page, as many times the shortest's length
+  const byKm = vis.filter(f => f.km > 0).sort((a, b) => b.km - a.km);
+  if (byKm.length > 1 && byKm[0].km > byKm.at(-1).km) {
+    const L = byKm[0], S = byKm.at(-1), ratio = L.km / S.km;
+    const PATH = "M40 118 H760 A46 46 0 0 1 760 210 H585", FULL = 720 + Math.PI * 46 + 175;
+    const longPx = Math.min(FULL, 300 * ratio), shortPx = longPx / ratio;
+    const point = d => d <= 720 ? [40 + d, 118] : d <= 720 + Math.PI * 46 ? (a => [760 + 46 * Math.sin(a), 164 - 46 * Math.cos(a)])((d - 720) / 46) : [760 - (d - 720 - Math.PI * 46), 210];
+    const [ex, ey] = point(longPx), route = f => `${f.from}–${f.to}`, when = f => [f.flight_no, f.date.length === 10 ? fmtDay(f.date, { day: "numeric", month: "short", year: "numeric" }) : f.date].filter(Boolean).join(" · ");
+    const dash = `stroke-dasharray="${longPx.toFixed(1)} ${FULL + 10}"`;
+    const line = svgOf(872, 250, `Your shortest flight, ${fmt(S.km)} km, as a short bar; your longest, ${fmt(L.km)} km, ${ratio.toFixed(1)} times longer, folded across the page`,
+      `<defs><linearGradient id="ppxRoute" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${acc[0]}"/><stop offset=".55" stop-color="${acc[1]}"/><stop offset="1" stop-color="${acc[2]}"/></linearGradient></defs>
+       <text x="40" y="30" font-family="Sora, sans-serif" font-size="12" font-weight="600" letter-spacing="2" fill="${INK2}">SHORTEST · ${esc(route(S))} · ${fmt(S.km)} km</text>
+       <line x1="40" y1="52" x2="${(40 + shortPx).toFixed(1)}" y2="52" stroke="${INK3}" stroke-width="12" stroke-linecap="round"/>
+       <g fill="none" stroke="url(#ppxRoute)" stroke-linecap="round" stroke-linejoin="round" ${dash}>
+         <path d="${PATH}" stroke-width="58" stroke-opacity=".07"/><path d="${PATH}" stroke-width="36" stroke-opacity=".12"/><path d="${PATH}" stroke-width="14"/></g>
+       <circle cx="40" cy="118" r="9" fill="${PAPER}" stroke="${acc[0]}" stroke-width="3"/>
+       <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="9" fill="${PAPER}" stroke="${acc[2]}" stroke-width="3"/>
+       <text x="40" y="94" font-family="Sora, sans-serif" font-size="12" font-weight="600" letter-spacing="2" fill="${INK}">LONGEST · ${esc(route(L))}</text>
+       <text x="${ey > 164 ? (ex - 24).toFixed(1) : (ex).toFixed(1)}" y="${ey > 164 ? (ey + 5).toFixed(1) : (ey - 22).toFixed(1)}" text-anchor="${ey > 164 ? "end" : "middle"}" font-family="Sora, sans-serif" font-size="15" font-weight="800" fill="${acc[2]}">${fmt(L.km)} km</text>`);
+    line.classList.add("wide");
+    const row = (f, lead) => el("tr", {}, el("th", { scope: "row", class: lead ? "" : "dim" }, el("div", { text: route(f) }), el("div", { class: "s", text: when(f) })),
+      el("td", { class: lead ? "" : "dim", text: f.aircraft || "–" }), el("td", { class: lead ? "" : "dim", text: f.min ? dur(f.min) : "–" }),
+      el("td", { class: "num" + (lead ? " hi" : " dim"), style: lead ? `color:${acc[2]}` : "", text: `${fmt(f.km)} km` }));
+    page("Distances", `LONGEST<${route(L)}<${Math.round(L.km)}KM<<SHORTEST<${route(S)}<${Math.round(S.km)}KM`,
+      el("div", { class: "pp-x-stack" }, line,
+        el("div", { class: "pp-x-row" },
+          el("div", { class: "pp-x-col narrow" }, eye("YOUR LONGEST FLIGHT WAS"), big(`${ratio < 100 ? ratio.toFixed(1) : fmt(ratio)}×`), el("div", { class: "pp-x-sub", text: "your shortest" })),
+          el("table", { class: "pp-x-table" },
+            el("thead", {}, el("tr", {}, ...["FLIGHT", "AIRCRAFT", "IN THE AIR", "DISTANCE"].map((h, i) => el("th", { scope: "col", class: i === 3 ? "num" : "", text: h })))),
+            el("tbody", {}, row(L, true), row(S, false))))));
+  }
+
+  // 5. around the world: the distance as laps of the Earth at the equator (and of the way to the Moon, once that is big)
+  const laps = km / LAP_KM, aheadKm = bookedList.reduce((s, f) => s + (f.km || 0), 0), withAhead = (km + aheadKm) / LAP_KM;
+  const frac = laps < 1 ? laps : laps % 1, C = 2 * Math.PI * 170, end = frac * 2 * Math.PI;
+  const days = Math.floor(min / 1440), hrs = Math.floor((min % 1440) / 60);
+  const ring = svgOf(440, 440, laps < 1 ? `A ring around a globe, ${Math.round(laps * 100)} percent filled: the share of a lap of the Earth flown` : `${laps.toFixed(1)} laps of the Earth`,
+    `<defs><linearGradient id="ppxLap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${acc[0]}"/><stop offset=".5" stop-color="${acc[1]}"/><stop offset="1" stop-color="${acc[2]}"/></linearGradient>
+      <radialGradient id="ppxBall" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="${acc[1]}" stop-opacity=".35"/><stop offset="1" stop-color="#ffffff" stop-opacity=".2"/></radialGradient></defs>
+     <circle cx="220" cy="220" r="118" fill="url(#ppxBall)" stroke="${acc[1]}" stroke-opacity=".45"/>
+     <g fill="none" stroke="${INK3}" stroke-opacity=".18"><ellipse cx="220" cy="220" rx="42" ry="118"/><ellipse cx="220" cy="220" rx="84" ry="118"/>
+       <line x1="102" y1="220" x2="338" y2="220"/><ellipse cx="220" cy="220" rx="118" ry="38"/><ellipse cx="220" cy="220" rx="118" ry="78"/></g>
+     <circle cx="220" cy="220" r="170" fill="none" stroke="${INK}" stroke-opacity=".12" stroke-width="10"/>
+     ${aheadKm && withAhead > laps ? `<circle cx="220" cy="220" r="170" fill="none" stroke="${acc[2]}" stroke-width="3" stroke-dasharray="6 8" stroke-opacity=".8"/>` : ""}
+     ${laps >= 1 ? `<circle cx="220" cy="220" r="170" fill="none" stroke="url(#ppxLap)" stroke-width="4" stroke-opacity=".5"/>` : ""}
+     <circle cx="220" cy="220" r="170" fill="none" stroke="url(#ppxLap)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(frac * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 220 220)"/>
+     <circle cx="${(220 + 170 * Math.sin(end)).toFixed(1)}" cy="${(220 - 170 * Math.cos(end)).toFixed(1)}" r="9" fill="${PAPER}" stroke="${INK}" stroke-width="3"/>
+     <text x="220" y="222" text-anchor="middle" font-family="Sora, sans-serif" font-size="60" font-weight="800" fill="${INK}">${laps < 1 ? `${Math.round(laps * 100)}%` : laps.toFixed(laps < 10 ? 2 : 1)}</text>
+     <text x="220" y="252" text-anchor="middle" font-family="Sora, sans-serif" font-size="15" fill="${INK2}">${laps < 1 ? "of a lap" : "laps of the Earth"}</text>`);
+  const moon = km / MOON_KM;
+  page("Around the world", `${Math.round(km)}KM<<${laps < 1 ? `${Math.round(laps * 100)}PCT<OF<A<LAP` : `${Math.floor(laps)}<LAPS`}<<${Math.round(min / 60)}H<AIRBORNE`,
+    el("div", { class: "pp-x-col wide" }, eye("AROUND THE WORLD"), big(fmt(km), "km"), cmp(Math.round(km), Math.round(prev.reduce((s, f) => s + f.km, 0)), "KM MORE", "KM LESS"),
+      el("div", { class: "pp-x-p", text: (laps < 1 ? `${Math.round(laps * 100)}% of the way around the Earth at the equator (${fmt(LAP_KM)} km).`
+        : `${laps.toFixed(1)} times around the Earth at the equator (${fmt(LAP_KM)} km).`) + (moon >= 0.25 ? ` ${moon >= 1 ? `${moon.toFixed(1)} times the way to the Moon` : `${Math.round(moon * 100)}% of the way to the Moon`}.` : "") }),
+      el("div", { class: "pp-x-cards" },
+        el("div", { class: "pp-x-card" }, el("span", { class: "k", text: "IN THE AIR" }), el("b", { text: days ? `${fmt(days)}d ${hrs}h` : `${hrs}h ${Math.round(min % 60)}m` }),
+          el("span", { class: "s", text: `${fmt(Math.round(min / 60))} h, ${fmt(vis.length)} flight${vis.length === 1 ? "" : "s"}` })),
+        aheadKm ? el("div", { class: "pp-x-card booked" }, el("span", { class: "k", text: "WITH THE BOOKED" }), el("b", { text: `${withAhead.toFixed(2)} laps` }),
+          el("span", { class: "s", text: `${fmt(km + aheadKm)} km with ${bookedList.length} more` })) : null)),
+    ring);
+
+  // 6. the year before (one year shown, flights then) or your busiest years, and the flights still to come
+  const bars = rows => el("div", { class: "pp-x-bars" }, ...rows.map(([name, now, before, show, max]) => el("div", { class: "pp-x-bar" },
+    el("div", { class: "t" }, el("span", { text: name }), el("span", {}, el("b", { text: show(now) }), before != null ? el("span", { class: "s", text: ` / ${show(before)}` }) : null)),
+    el("div", { class: "track" }, el("div", { style: `width:${(now / (max || Math.max(now, before || 0, 1e-9)) * 100).toFixed(1)}%;background:linear-gradient(90deg,${acc[0]},${acc[1]})` })))));
+  const yearCounts = countBy(vis, f => f.year).sort((a, b) => b[1] - a[1]).slice(0, 5), topYear = yearCounts[0] ? yearCounts[0][1] : 1;
+  const left = prev.length ? el("div", { class: "pp-x-col wide" }, eye(`${one} AGAINST ${one - 1}`),
+      el("div", { class: "pp-x-title", text: `A ${vis.length < prev.length ? "quieter" : vis.length > prev.length ? "busier" : "steady"} year${one === new Date().getFullYear() ? ", so far" : ""}` }),
+      el("div", { class: "pp-x-legend" }, el("span", {}, el("i", { style: `background:linear-gradient(90deg,${acc[0]},${acc[1]})` }), `${one}`), el("span", {}, el("i", {}), `${one - 1}`)),
+      bars([["Flights", vis.length, prev.length, fmt], ["Distance", km, prev.reduce((s, f) => s + f.km, 0), n => `${fmt(n)} km`],
+            ["Airports", apSet.size, airportsOf(prev).size, fmt], ["Airlines", byAirline.length, new Set(prev.map(f => f.airline).filter(Boolean)).size, fmt]]))
+    : years.length > 1 ? el("div", { class: "pp-x-col wide" }, eye("YEAR BY YEAR"), el("div", { class: "pp-x-title", text: `Your busiest year: ${yearCounts[0][0]}` }),
+      bars(yearCounts.map(([y, n]) => [String(y), n, null, v => `${fmt(v)} flight${v === 1 ? "" : "s"}`, topYear]))) : null;
+  const tickets = bookedList.slice(0, 3);
+  if (left || tickets.length) {
+    const ahead2 = el("div", { class: "pp-x-col narrow" }, eye("STILL TO COME", 2),
+      el("div", { class: "pp-x-ticket" }, ...tickets.flatMap((f, i) => [i ? el("div", { class: "cut" }) : null,
+        el("div", { class: "leg" }, el("div", { class: "k" }, el("span", { text: [f.flight_no, f.aircraft].filter(Boolean).join(" · ") }), el("span", { text: f.date.length === 10 ? passDate(new Date(f.date + "T12:00:00")) : f.date })),
+          el("div", { class: "r" }, el("span", { text: f.from }), el("i", { style: `border-color:${acc[2]}` }), el("span", { text: f.to })),
+          el("div", { class: "s", text: f.km ? `${fmt(f.km)} km · ${cityOf(f.to)}` : cityOf(f.to) }))].filter(Boolean))),
+      bookedList.length > 3 ? el("div", { class: "pp-x-p", text: `And ${bookedList.length - 3} more booked.` }) : null);
+    page(prev.length ? "Then and now" : left ? "Year by year" : "Still to come", prev.length ? `${vis.length}<OF<${prev.length}<<${one - 1}` : `YEARS<${years.length}<<BOOKED<${bookedList.length}`,
+      left, tickets.length ? ahead2 : null);
+  }
+
+  // in reading order after the map page (Visas on its back), numbered from 3 (the data page is 1, the map page 2)
+  const ORDER = ["Visas", "Home", "Airlines", "Distances", "Around the world"];
+  pages.sort((x, y) => (ORDER.includes(x[0]) ? ORDER.indexOf(x[0]) : 99) - (ORDER.includes(y[0]) ? ORDER.indexOf(y[0]) : 99));
+  pages.forEach(([name, node], i) => {
+    node.querySelector(".pp-x-head span:last-child").textContent = `PAGE ${String(i + 3).padStart(2, "0")} · ${name.toUpperCase()}`;
+    node.style.cssText += `--x-a1:${acc[1]};--x-a2:${acc[2]}`;
+  });
+  return pages;
+}
+
+const PLANE_PATH_D ="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z";
 const PLANE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" transform="rotate(90 12 12)"/></svg>';
 // badges on a card: your records (the Records card, over all your flights) and how often you flew that aircraft
 let cardBadges = null, cardBadgesFor = null;
